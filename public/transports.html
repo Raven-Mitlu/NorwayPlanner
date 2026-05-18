@@ -24,22 +24,24 @@
             <div class="card">
                 <h3>Vols</h3>
                 <form onsubmit="add(event, 'avions', 'avion')">
-                    <div class="form-group"><input type="text" id="avion-desc" placeholder="Trajet" required></div>
-                    <div class="form-group"><input type="number" id="avion-price" placeholder="Prix" required></div>
-                    <div class="form-group"><label><input type="checkbox" id="avion-confirmed"> Confirmé</label></div>
-                    <button type="submit">Ajouter</button>
+                    <div class="form-group"><label>Désignation du vol :</label><input type="text" id="avion-desc" placeholder="Ex: Paris (CDG) -> Oslo" required></div>
+                    <div class="form-group"><label>Lien direct (Réservation) :</label><input type="url" id="avion-url" placeholder="Ex: https://norwegian.com..."></div>
+                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="avion-price" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="avion-confirmed"> Billet réservé & confirmé</label></div>
+                    <button type="submit">Ajouter le vol</button>
                 </form>
-                <ul id="avions-list"></ul>
+                <ul id="avions-list" style="list-style:none; padding:0; margin-top:15px;"></ul>
             </div>
             <div class="card">
                 <h3>Trains & Ferries</h3>
                 <form onsubmit="add(event, 'trains', 'train')">
-                    <div class="form-group"><input type="text" id="train-desc" placeholder="Trajet" required></div>
-                    <div class="form-group"><input type="number" id="train-price" placeholder="Prix" required></div>
-                    <div class="form-group"><label><input type="checkbox" id="train-confirmed"> Confirmé</label></div>
-                    <button type="submit">Ajouter</button>
+                    <div class="form-group"><label>Ligne / Liaison :</label><input type="text" id="train-desc" placeholder="Ex: Ferry Lofoten" required></div>
+                    <div class="form-group"><label>Lien direct :</label><input type="url" id="train-url" placeholder="Ex: https://torghatten.no"></div>
+                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="train-price" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="train-confirmed"> Place réservée</label></div>
+                    <button type="submit">Ajouter le trajet</button>
                 </form>
-                <ul id="trains-list"></ul>
+                <ul id="trains-list" style="list-style:none; padding:0; margin-top:15px;"></ul>
             </div>
         </div>
     </main>
@@ -52,25 +54,36 @@
         function render(cat) {
             const ul = document.getElementById(`${cat}-list`); ul.innerHTML = '';
             fullData[cat].forEach((item, i) => {
-                ul.innerHTML += `<li style="margin:10px 0; background:#eee; padding:10px;">
-                ${item.desc} - ${item.price}€ (${item.confirmed ? '✅' : '⏳'}) 
-                <button class="btn-danger" onclick="del('${cat}', ${i})">X</button></li>`;
+                const linkHTML = item.url ? `<a href="${item.url}" target="_blank" style="margin-left:8px; color:var(--fjord-blue); font-weight:bold; text-decoration:underline;">🔗 Ouvrir le lien</a>` : '';
+                ul.innerHTML += `<li style="margin:10px 0; background:#edf2f5; padding:15px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; border-left: 4px solid ${item.confirmed ? 'var(--aurora-green)' : 'var(--warning)'};">
+                <div>
+                    <strong>${item.desc}</strong> - ${item.price} € ${item.confirmed ? '✅' : '⏳'} <br> ${linkHTML}
+                </div>
+                <button class="btn-danger" style="padding:4px 8px; font-size:0.85rem;" onclick="del('${cat}', ${i})">X</button></li>`;
             });
         }
         async function add(e, cat, prefix) {
             e.preventDefault();
             fullData[cat].push({
                 desc: document.getElementById(`${prefix}-desc`).value,
+                url: document.getElementById(`${prefix}-url`).value,
                 price: parseFloat(document.getElementById(`${prefix}-price`).value),
                 confirmed: document.getElementById(`${prefix}-confirmed`).checked
             });
             await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            
+            document.getElementById(`${prefix}-desc`).value = '';
+            document.getElementById(`${prefix}-url`).value = '';
+            document.getElementById(`${prefix}-price`).value = '';
+            document.getElementById(`${prefix}-confirmed`).checked = false;
             load();
         }
         async function del(cat, i) {
-            fullData[cat].splice(i, 1);
-            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
-            load();
+            if(confirm("Supprimer ce trajet ?")) {
+                fullData[cat].splice(i, 1);
+                await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+                load();
+            }
         }
         window.onload = load;
     </script>
