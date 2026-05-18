@@ -20,34 +20,38 @@
     </nav>
 
     <main>
-        <h1>🏨 Suivi des Logements</h1>
+        <h1>🏨 Suivi et Statuts des Hébergements</h1>
         <div class="card">
+            <h3>Ajouter une Option / Suivi d'Annonce</h3>
             <form onsubmit="addLogement(event)">
                 <div class="form-row">
-                    <div class="form-group"><label>Nom :</label><input type="text" id="nom" required></div>
-                    <div class="form-group"><label>Lien :</label><input type="url" id="url"></div>
+                    <div class="form-group"><label>Nom de l'hébergement / Ville :</label><input type="text" id="nom" placeholder="Ex: Rorbu Reine - Lofoten" required></div>
+                    <div class="form-group"><label>Lien de l'annonce :</label><input type="url" id="url" placeholder="Ex: https://booking.com/..."></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label>Prix (€) :</label><input type="number" id="price" required></div>
+                    <div class="form-group"><label>Prix de la nuitée / séjour (€) :</label><input type="number" id="price" placeholder="120" required></div>
                     <div class="form-group">
-                        <label>Statut :</label>
+                        <label>État initial :</label>
                         <select id="status" onchange="toggleMotif()">
                             <option value="1er message envoyé">1er message envoyé</option>
                             <option value="En attente de réponse">En attente de réponse</option>
-                            <option value="Confirmé">Confirmé</option>
+                            <option value="Confirmé">Confirmé (Réservé)</option>
                             <option value="Impossible">Impossible</option>
                         </select>
                     </div>
                 </div>
-                <div class="form-group" id="motif-group" style="display:none;"><label>Motif :</label><input type="text" id="motif"></div>
-                <button type="submit">Ajouter</button>
+                <div class="form-group" id="motif-group" style="display:none;"><label>Motif de refus / indisponibilité :</label><input type="text" id="motif" placeholder="Ex: Déjà complet, prix trop élevé..."></div>
+                <button type="submit">Ajouter à la liste</button>
             </form>
         </div>
         <div class="card">
-            <table>
-                <thead><tr><th>Nom</th><th>Lien</th><th>Prix</th><th>Statut</th><th>Motif</th><th>Action</th></tr></thead>
-                <tbody id="tbody"></tbody>
-            </table>
+            <h3>Vos pistes (Modifiez le statut en direct)</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr><th>Hébergement</th><th>Lien</th><th>Prix</th><th>Modifier Statut</th><th>Motif / Notes</th><th>Action</th></tr></thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
         </div>
     </main>
 
@@ -59,12 +63,39 @@
             fullData = await (await fetch('/api/data')).json();
             const tbody = document.getElementById('tbody');
             tbody.innerHTML = '';
+            
+            const options = ['1er message envoyé', 'En attente de réponse', 'Confirmé', 'Impossible'];
+            
             fullData.logements.forEach((item, i) => {
-                let badge = item.status === 'Confirmé' ? 'badge-confirmed' : item.status === 'Impossible' ? 'badge-impossible' : 'badge-msg1';
-                tbody.innerHTML += `<tr><td>${item.nom}</td><td><a href="${item.url}">Lien</a></td><td>${item.price}€</td>
-                <td><span class="badge ${badge}">${item.status}</span></td><td>${item.motif||'-'}</td>
-                <td><button class="btn-danger" onclick="del(${i})">X</button></td></tr>`;
+                const urlHTML = item.url ? `<a href="${item.url}" target="_blank">🔗 Annonce</a>` : 'Aucun';
+                
+                // Select menu pour modification inline
+                let selectHTML = `<select onchange="updateLogementStatus(${i}, this.value)" style="padding:4px; border-radius:4px; font-size:0.85rem; cursor:pointer;">`;
+                options.forEach(opt => {
+                    selectHTML += `<option value="${opt}" ${item.status === opt ? 'selected' : ''}>${opt}</option>`;
+                });
+                selectHTML += `</select>`;
+
+                tbody.innerHTML += `<tr>
+                <td><strong>${item.nom}</strong></td>
+                <td>${urlHTML}</td>
+                <td>${item.price} €</td>
+                <td>${selectHTML}</td>
+                <td><span style="font-style:italic; color:#666;">${item.motif||'-'}</span></td>
+                <td><button class="btn-danger" style="padding:4px 8px; font-size:0.85rem;" onclick="del(${i})">X</button></td></tr>`;
             });
+        }
+
+        async function updateLogementStatus(i, newStatus) {
+            fullData.logements[i].status = newStatus;
+            
+            if(newStatus === 'Impossible') {
+                const motif = prompt("Quel est le motif de l'indisponibilité ?");
+                fullData.logements[i].motif = motif || "Non précisé";
+            }
+            
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            load(); 
         }
 
         async function addLogement(e) {
@@ -74,13 +105,18 @@
             const motif = status === 'Impossible' ? document.getElementById('motif').value : '';
             fullData.logements.push({ nom, url, price, status, motif });
             await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
-            load();
+            
+            document.getElementById('nom').value = ''; document.getElementById('url').value = '';
+            document.getElementById('price').value = ''; document.getElementById('status').value = '1er message envoyé';
+            toggleMotif(); load();
         }
 
         async function del(i) {
-            fullData.logements.splice(i, 1);
-            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
-            load();
+            if(confirm("Supprimer cette option ?")) {
+                fullData.logements.splice(i, 1);
+                await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+                load();
+            }
         }
         window.onload = load;
     </script>

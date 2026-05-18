@@ -20,12 +20,13 @@
     </nav>
 
     <main>
-        <h1>📊 Votre Tableau de Bord</h1>
+        <h1>📊 Votre Tableau de Bord Voyage</h1>
         <div class="dashboard-grid">
             <div class="card metric-box">
-                <h3>Budget Total Estimé</h3>
+                <h3>Budget Actuel Confirmé</h3>
                 <div class="value" id="total-budget">0 €</div>
                 <p id="nok-equivalent">Soit env. 0 NOK</p>
+                <p style="font-size: 0.8rem; margin-top: 10px; opacity: 0.8;">(Ne compte que les réservations "Confirmées")</p>
             </div>
             <div class="card">
                 <h3>Avancement des Réservations</h3>
@@ -35,13 +36,13 @@
         </div>
         <div class="dashboard-grid">
             <div class="card">
-                <h3>⚠️ Étapes manquantes</h3>
-                <ul id="missing-steps-list"></ul>
+                <h3>⚠️ Étapes de planification manquantes</h3>
+                <ul id="missing-steps-list" style="padding-left:20px; line-height: 1.8;"></ul>
             </div>
             <div class="card">
-                <h3>Status Logistique 🇳🇴</h3>
-                <div class="norway-badge"><strong>AutoPASS :</strong> <span id="status-autopass"></span></div>
-                <div class="norway-badge"><strong>FerryPay :</strong> <span id="status-ferrypay"></span></div>
+                <h3>Status Logistique Norvège 🇳🇴</h3>
+                <div class="norway-badge"><strong>AutoPASS Péages :</strong> <span id="status-autopass"></span></div>
+                <div class="norway-badge"><strong>FerryPay Liaisons :</strong> <span id="status-ferrypay"></span></div>
             </div>
         </div>
     </main>
@@ -54,23 +55,32 @@
             let totalBudget = 0, totalItems = 0, confirmedItems = 0;
             let missingSteps = [];
 
+            // Budget : uniquement si confirmé
             if (data.avions.length === 0) missingSteps.push("Aucun vol enregistré.");
-            data.avions.forEach(item => { totalBudget += item.price; totalItems++; if(item.confirmed) confirmedItems++; });
+            data.avions.forEach(item => { totalItems++; if(item.confirmed) { confirmedItems++; totalBudget += item.price; } });
 
-            if (data.trains.length === 0) missingSteps.push("Aucun transport ou ferry configuré.");
-            data.trains.forEach(item => { totalBudget += item.price; totalItems++; if(item.confirmed) confirmedItems++; });
+            if (data.trains.length === 0) missingSteps.push("Aucun transport terrestre ou ferry configuré.");
+            data.trains.forEach(item => { totalItems++; if(item.confirmed) { confirmedItems++; totalBudget += item.price; } });
 
-            if (data.logements.length === 0) missingSteps.push("Aucun logement recherché.");
+            if (data.logements.length === 0) missingSteps.push("Aucun hébergement répertorié.");
             let hasConfirmed = false;
             data.logements.forEach(item => {
-                if (item.status === "Confirmé") { totalBudget += item.price; hasConfirmed = true; confirmedItems++; }
                 totalItems++;
+                if (item.status === "Confirmé") { totalBudget += item.price; hasConfirmed = true; confirmedItems++; }
             });
-            if (data.logements.length > 0 && !hasConfirmed) missingSteps.push("Aucun logement 'Confirmé'.");
+            if (data.logements.length > 0 && !hasConfirmed) missingSteps.push("Vous avez des pistes d'hébergement mais aucune n'est 'Confirmée'.");
 
-            document.getElementById('status-autopass').innerText = data.norvege.autopass ? "✅ Prêt" : "❌ Non configuré";
-            document.getElementById('status-ferrypay').innerText = data.norvege.ferrypay ? "✅ Prêt" : "❌ Non configuré";
-            if (!data.norvege.autopass) missingSteps.push("AutoPASS non configuré.");
+            document.getElementById('status-autopass').innerText = data.norvege.autopass ? "✅ Enregistré" : "❌ Non configuré";
+            document.getElementById('status-ferrypay').innerText = data.norvege.ferrypay ? "✅ Lié" : "❌ Non configuré";
+            if (!data.norvege.autopass) missingSteps.push("Liaison AutoPASS / E-PASS manquante pour les routes.");
+            if (!data.norvege.ferrypay) missingSteps.push("Compte FerryPay manquant pour automatiser les traversées en bateau.");
+
+            let checkedItems = 0, totalCheck = 0;
+            for (const key in data.norvege.checklist) {
+                totalCheck++;
+                if(data.norvege.checklist[key]) checkedItems++;
+            }
+            if(checkedItems < totalCheck) missingSteps.push(`Checklist Norvège incomplète (${checkedItems}/${totalCheck} éléments pensés).`);
 
             document.getElementById('total-budget').innerText = totalBudget.toFixed(2) + ' €';
             document.getElementById('nok-equivalent').innerText = `Soit env. ${(totalBudget * 11.5).toFixed(0)} NOK`;
@@ -78,11 +88,12 @@
             let progress = totalItems > 0 ? Math.round((confirmedItems / totalItems) * 100) : 0;
             if(totalItems === 0 && missingSteps.length === 0) progress = 100;
             document.getElementById('global-progress').style.width = progress + '%';
-            document.getElementById('progress-text').innerText = `${progress}% complété.`;
+            document.getElementById('progress-text').innerText = `${progress}% de vos actions programmées sont confirmées (${confirmedItems}/${totalItems}).`;
 
             const list = document.getElementById('missing-steps-list');
-            if (missingSteps.length === 0) list.innerHTML = "<li style='color:green;'>✅ Tout est prêt !</li>";
-            else missingSteps.forEach(step => list.innerHTML += `<li>⚠️ ${step}</li>`);
+            list.innerHTML = "";
+            if (missingSteps.length === 0) list.innerHTML = "<li style='color:green; font-weight:bold;'>✅ Tout est paré ! Bon voyage chez les Vikings !</li>";
+            else missingSteps.forEach(step => list.innerHTML += `<li>${step}</li>`);
         }
         window.onload = initDashboard;
     </script>

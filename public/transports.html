@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>✈️ Transports</title>
+    <title>✈️ Transports & Liaisons</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,26 +19,29 @@
         </div>
     </nav>
     <main>
-        <h1>✈️ Transports et Ferries</h1>
+        <h1>✈️ Vols, Réductions & Trajets par Ferry</h1>
+        <p>Gérez vos billets d'avion longue distance ainsi que vos connexions intérieures (indispensable pour les ferries côtiers !). <strong>Cochez directement dans la liste</strong> une fois le trajet réservé pour impacter le budget.</p>
+        
         <div class="dashboard-grid">
             <div class="card">
-                <h3>Vols</h3>
+                <h3>Vols & Avions</h3>
                 <form onsubmit="add(event, 'avions', 'avion')">
-                    <div class="form-group"><label>Désignation du vol :</label><input type="text" id="avion-desc" placeholder="Ex: Paris (CDG) -> Oslo" required></div>
-                    <div class="form-group"><label>Lien direct (Réservation) :</label><input type="url" id="avion-url" placeholder="Ex: https://norwegian.com..."></div>
-                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="avion-price" required></div>
-                    <div class="form-group"><label><input type="checkbox" id="avion-confirmed"> Billet réservé & confirmé</label></div>
+                    <div class="form-group"><label>Désignation du vol :</label><input type="text" id="avion-desc" placeholder="Ex: Paris (CDG) -> Oslo (OSL)" required></div>
+                    <div class="form-group"><label>Lien direct (Réservation / Compagnie) :</label><input type="url" id="avion-url" placeholder="Ex: https://www.norwegian.com/..."></div>
+                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="avion-price" placeholder="230" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="avion-confirmed"> Billet déjà réservé</label></div>
                     <button type="submit">Ajouter le vol</button>
                 </form>
                 <ul id="avions-list" style="list-style:none; padding:0; margin-top:15px;"></ul>
             </div>
+
             <div class="card">
-                <h3>Trains & Ferries</h3>
+                <h3>Trains & Ferries Intérieurs</h3>
                 <form onsubmit="add(event, 'trains', 'train')">
-                    <div class="form-group"><label>Ligne / Liaison :</label><input type="text" id="train-desc" placeholder="Ex: Ferry Lofoten" required></div>
-                    <div class="form-group"><label>Lien direct :</label><input type="url" id="train-url" placeholder="Ex: https://torghatten.no"></div>
-                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="train-price" required></div>
-                    <div class="form-group"><label><input type="checkbox" id="train-confirmed"> Place réservée</label></div>
+                    <div class="form-group"><label>Ligne / Liaison :</label><input type="text" id="train-desc" placeholder="Ex: Ferry Bodø -> Moskenes (Lofoten)" required></div>
+                    <div class="form-group"><label>Lien direct :</label><input type="url" id="train-url" placeholder="Ex: https://www.torghatten-nord.no/"></div>
+                    <div class="form-group"><label>Tarif global (€) :</label><input type="number" id="train-price" placeholder="45" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="train-confirmed"> Place déjà réservée</label></div>
                     <button type="submit">Ajouter le trajet</button>
                 </form>
                 <ul id="trains-list" style="list-style:none; padding:0; margin-top:15px;"></ul>
@@ -54,14 +57,30 @@
         function render(cat) {
             const ul = document.getElementById(`${cat}-list`); ul.innerHTML = '';
             fullData[cat].forEach((item, i) => {
-                const linkHTML = item.url ? `<a href="${item.url}" target="_blank" style="margin-left:8px; color:var(--fjord-blue); font-weight:bold; text-decoration:underline;">🔗 Ouvrir le lien</a>` : '';
+                const linkHTML = item.url ? `<a href="${item.url}" target="_blank" style="margin-left:8px; color:var(--fjord-blue); font-weight:bold; text-decoration:underline;">🔗 Lien</a>` : '';
+                
+                // Checkbox interactive
+                const checkboxHTML = `
+                    <label style="cursor:pointer; font-weight:bold; color: ${item.confirmed ? 'var(--aurora-bright)' : '#666'};">
+                        <input type="checkbox" ${item.confirmed ? 'checked' : ''} onchange="toggleConfirmed('${cat}', ${i})"> 
+                        ${item.confirmed ? '✅ Confirmé' : '⏳ En attente'}
+                    </label>
+                `;
+
                 ul.innerHTML += `<li style="margin:10px 0; background:#edf2f5; padding:15px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; border-left: 4px solid ${item.confirmed ? 'var(--aurora-green)' : 'var(--warning)'};">
                 <div>
-                    <strong>${item.desc}</strong> - ${item.price} € ${item.confirmed ? '✅' : '⏳'} <br> ${linkHTML}
+                    <strong>${item.desc}</strong> - ${item.price} € <br> ${checkboxHTML} ${linkHTML}
                 </div>
                 <button class="btn-danger" style="padding:4px 8px; font-size:0.85rem;" onclick="del('${cat}', ${i})">X</button></li>`;
             });
         }
+        
+        async function toggleConfirmed(cat, i) {
+            fullData[cat][i].confirmed = !fullData[cat][i].confirmed;
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            load();
+        }
+
         async function add(e, cat, prefix) {
             e.preventDefault();
             fullData[cat].push({
