@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏔️ Infos Norvège</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
+            <div class="nav-links">
+                <a href="/">📊 Tableau de Bord</a>
+                <a href="/logements.html">🏨 Hébergements</a>
+                <a href="/transports.html">✈️ Transports</a>
+                <a href="/norvege.html" class="active">🏔️ Infos Norvège</a>
+            </div>
+        </div>
+    </nav>
+    <main>
+        <h1>🏔️ Outils Norvège</h1>
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>🚗 Péages & Ferries</h3>
+                <div><label><input type="checkbox" id="autopass" onchange="update()"> AutoPASS Enregistré</label></div>
+                <div><label><input type="checkbox" id="ferrypay" onchange="update()"> FerryPay Configuré</label></div>
+            </div>
+            <div class="card">
+                <h3>💱 Convertisseur EUR ⇄ NOK</h3>
+                <input type="number" id="eur" oninput="conv('eur')" placeholder="Euros">
+                <input type="number" id="nok" oninput="conv('nok')" placeholder="NOK">
+            </div>
+        </div>
+        <div class="card" id="checklist">
+            <h3>🧳 Checklist Froid</h3>
+        </div>
+    </main>
+    <script>
+        let fullData = {};
+        async function load() {
+            fullData = await (await fetch('/api/data')).json();
+            document.getElementById('autopass').checked = fullData.norvege.autopass;
+            document.getElementById('ferrypay').checked = fullData.norvege.ferrypay;
+            
+            const list = document.getElementById('checklist');
+            for (const [item, checked] of Object.entries(fullData.norvege.checklist)) {
+                list.innerHTML += `<div><label><input type="checkbox" ${checked?'checked':''} 
+                onchange="toggle('${item}')"> ${item}</label></div>`;
+            }
+        }
+        function conv(src) {
+            const r = 11.5;
+            if (src === 'eur') document.getElementById('nok').value = (document.getElementById('eur').value * r).toFixed(1);
+            else document.getElementById('eur').value = (document.getElementById('nok').value / r).toFixed(2);
+        }
+        async function update() {
+            fullData.norvege.autopass = document.getElementById('autopass').checked;
+            fullData.norvege.ferrypay = document.getElementById('ferrypay').checked;
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+        }
+        async function toggle(item) {
+            fullData.norvege.checklist[item] = !fullData.norvege.checklist[item];
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+        }
+        window.onload = load;
+    </script>
+</body>
+</html>

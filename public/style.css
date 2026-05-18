@@ -1,0 +1,53 @@
+:root {
+    --fjord-dark: #1a2e3b;
+    --fjord-blue: #2c4c5e;
+    --nordic-light: #f4f7f9;
+    --aurora-green: #2ecc71;
+    --aurora-bright: #27ae60;
+    --white: #ffffff;
+    --danger: #e74c3c;
+    --warning: #f39c12;
+    --border-color: #d1dbe0;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background-color: var(--nordic-light);
+    color: #333;
+    margin: 0; padding: 0; line-height: 1.5;
+}
+
+nav { background-color: var(--fjord-dark); padding: 15px 20px; }
+.nav-container { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+.nav-brand { color: var(--white); font-size: 1.4rem; font-weight: bold; text-decoration: none; }
+.nav-links { display: flex; gap: 15px; }
+.nav-links a { color: #b0c4de; text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 4px; }
+.nav-links a:hover, .nav-links a.active { color: var(--white); background-color: var(--fjord-blue); }
+
+main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+.card { background: var(--white); padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 25px; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.metric-box { text-align: center; background: var(--fjord-blue); color: var(--white); }
+.metric-box .value { font-size: 2.2rem; font-weight: bold; color: var(--aurora-green); }
+
+.form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+.form-row { display: flex; gap: 15px; flex-wrap: wrap; }
+.form-row .form-group { flex: 1; min-width: 180px; }
+input, select { padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; }
+button { background-color: var(--fjord-blue); color: var(--white); border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+button:hover { background-color: var(--fjord-dark); }
+button.btn-danger { background-color: var(--danger); }
+
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); }
+th { background-color: #edf2f5; }
+
+.badge { padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; }
+.badge-msg1 { background-color: #dff9fb; color: #130cb7; }
+.badge-waiting { background-color: #fef9e7; color: var(--warning); }
+.badge-confirmed { background-color: #e8f8f5; color: var(--aurora-bright); }
+.badge-impossible { background-color: #fadbd8; color: var(--danger); }
+
+.progress-container { background-color: #e9ecef; border-radius: 10px; height: 20px; width: 100%; margin: 10px 0; overflow: hidden; }
+.progress-bar { background-color: var(--aurora-green); height: 100%; width: 0%; transition: 0.4s; }
+.norway-badge { border-left: 4px solid var(--aurora-green); background: #f0fdf4; padding: 15px; margin-bottom: 15px; }

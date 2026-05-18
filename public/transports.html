@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✈️ Transports</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
+            <div class="nav-links">
+                <a href="/">📊 Tableau de Bord</a>
+                <a href="/logements.html">🏨 Hébergements</a>
+                <a href="/transports.html" class="active">✈️ Transports</a>
+                <a href="/norvege.html">🏔️ Infos Norvège</a>
+            </div>
+        </div>
+    </nav>
+    <main>
+        <h1>✈️ Transports et Ferries</h1>
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>Vols</h3>
+                <form onsubmit="add(event, 'avions', 'avion')">
+                    <div class="form-group"><input type="text" id="avion-desc" placeholder="Trajet" required></div>
+                    <div class="form-group"><input type="number" id="avion-price" placeholder="Prix" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="avion-confirmed"> Confirmé</label></div>
+                    <button type="submit">Ajouter</button>
+                </form>
+                <ul id="avions-list"></ul>
+            </div>
+            <div class="card">
+                <h3>Trains & Ferries</h3>
+                <form onsubmit="add(event, 'trains', 'train')">
+                    <div class="form-group"><input type="text" id="train-desc" placeholder="Trajet" required></div>
+                    <div class="form-group"><input type="number" id="train-price" placeholder="Prix" required></div>
+                    <div class="form-group"><label><input type="checkbox" id="train-confirmed"> Confirmé</label></div>
+                    <button type="submit">Ajouter</button>
+                </form>
+                <ul id="trains-list"></ul>
+            </div>
+        </div>
+    </main>
+    <script>
+        let fullData = {};
+        async function load() {
+            fullData = await (await fetch('/api/data')).json();
+            render('avions'); render('trains');
+        }
+        function render(cat) {
+            const ul = document.getElementById(`${cat}-list`); ul.innerHTML = '';
+            fullData[cat].forEach((item, i) => {
+                ul.innerHTML += `<li style="margin:10px 0; background:#eee; padding:10px;">
+                ${item.desc} - ${item.price}€ (${item.confirmed ? '✅' : '⏳'}) 
+                <button class="btn-danger" onclick="del('${cat}', ${i})">X</button></li>`;
+            });
+        }
+        async function add(e, cat, prefix) {
+            e.preventDefault();
+            fullData[cat].push({
+                desc: document.getElementById(`${prefix}-desc`).value,
+                price: parseFloat(document.getElementById(`${prefix}-price`).value),
+                confirmed: document.getElementById(`${prefix}-confirmed`).checked
+            });
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            load();
+        }
+        async function del(cat, i) {
+            fullData[cat].splice(i, 1);
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            load();
+        }
+        window.onload = load;
+    </script>
+</body>
+</html>

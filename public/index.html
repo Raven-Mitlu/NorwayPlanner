@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🇳🇴 Tableau de Bord</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
+            <div class="nav-links">
+                <a href="/" class="active">📊 Tableau de Bord</a>
+                <a href="/logements.html">🏨 Hébergements</a>
+                <a href="/transports.html">✈️ Transports</a>
+                <a href="/norvege.html">🏔️ Infos Norvège</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <h1>📊 Votre Tableau de Bord</h1>
+        <div class="dashboard-grid">
+            <div class="card metric-box">
+                <h3>Budget Total Estimé</h3>
+                <div class="value" id="total-budget">0 €</div>
+                <p id="nok-equivalent">Soit env. 0 NOK</p>
+            </div>
+            <div class="card">
+                <h3>Avancement des Réservations</h3>
+                <div class="progress-container"><div class="progress-bar" id="global-progress"></div></div>
+                <p id="progress-text">Calcul en cours...</p>
+            </div>
+        </div>
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>⚠️ Étapes manquantes</h3>
+                <ul id="missing-steps-list"></ul>
+            </div>
+            <div class="card">
+                <h3>Status Logistique 🇳🇴</h3>
+                <div class="norway-badge"><strong>AutoPASS :</strong> <span id="status-autopass"></span></div>
+                <div class="norway-badge"><strong>FerryPay :</strong> <span id="status-ferrypay"></span></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function initDashboard() {
+            const response = await fetch('/api/data');
+            const data = await response.json();
+            
+            let totalBudget = 0, totalItems = 0, confirmedItems = 0;
+            let missingSteps = [];
+
+            if (data.avions.length === 0) missingSteps.push("Aucun vol enregistré.");
+            data.avions.forEach(item => { totalBudget += item.price; totalItems++; if(item.confirmed) confirmedItems++; });
+
+            if (data.trains.length === 0) missingSteps.push("Aucun transport ou ferry configuré.");
+            data.trains.forEach(item => { totalBudget += item.price; totalItems++; if(item.confirmed) confirmedItems++; });
+
+            if (data.logements.length === 0) missingSteps.push("Aucun logement recherché.");
+            let hasConfirmed = false;
+            data.logements.forEach(item => {
+                if (item.status === "Confirmé") { totalBudget += item.price; hasConfirmed = true; confirmedItems++; }
+                totalItems++;
+            });
+            if (data.logements.length > 0 && !hasConfirmed) missingSteps.push("Aucun logement 'Confirmé'.");
+
+            document.getElementById('status-autopass').innerText = data.norvege.autopass ? "✅ Prêt" : "❌ Non configuré";
+            document.getElementById('status-ferrypay').innerText = data.norvege.ferrypay ? "✅ Prêt" : "❌ Non configuré";
+            if (!data.norvege.autopass) missingSteps.push("AutoPASS non configuré.");
+
+            document.getElementById('total-budget').innerText = totalBudget.toFixed(2) + ' €';
+            document.getElementById('nok-equivalent').innerText = `Soit env. ${(totalBudget * 11.5).toFixed(0)} NOK`;
+
+            let progress = totalItems > 0 ? Math.round((confirmedItems / totalItems) * 100) : 0;
+            if(totalItems === 0 && missingSteps.length === 0) progress = 100;
+            document.getElementById('global-progress').style.width = progress + '%';
+            document.getElementById('progress-text').innerText = `${progress}% complété.`;
+
+            const list = document.getElementById('missing-steps-list');
+            if (missingSteps.length === 0) list.innerHTML = "<li style='color:green;'>✅ Tout est prêt !</li>";
+            else missingSteps.forEach(step => list.innerHTML += `<li>⚠️ ${step}</li>`);
+        }
+        window.onload = initDashboard;
+    </script>
+</body>
+</html>
