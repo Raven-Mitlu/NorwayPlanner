@@ -1,101 +1,18 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🇳🇴 Tableau de Bord</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+<html lang="fr"><head><meta charset="UTF-8"><title>🇳🇴 Board</title><link rel="stylesheet" href="style.css"></head>
 <body>
     <nav>
         <div class="nav-container">
             <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
             <div class="nav-links">
-                <a href="/" class="active">📊 Tableau de Bord</a>
+                <a href="/">📊 Board</a>
                 <a href="/logements.html">🏨 Hébergements</a>
                 <a href="/transports.html">✈️ Transports</a>
-                <a href="/norvege.html">🏔️ Infos Norvège</a>
+                <a href="/notes.html">🧾 Notes de Frais</a>
+                <a href="/norvege.html">🏔️ Infos</a>
             </div>
         </div>
     </nav>
 
-    <main>
-        <h1>📊 Votre Tableau de Bord Voyage</h1>
-        <div class="dashboard-grid">
-            <div class="card metric-box">
-                <h3>Budget Actuel Confirmé</h3>
-                <div class="value" id="total-budget">0 €</div>
-                <p id="nok-equivalent">Soit env. 0 NOK</p>
-                <p style="font-size: 0.8rem; margin-top: 10px; opacity: 0.8;">(Ne compte que les réservations "Confirmées")</p>
-            </div>
-            <div class="card">
-                <h3>Avancement des Réservations</h3>
-                <div class="progress-container"><div class="progress-bar" id="global-progress"></div></div>
-                <p id="progress-text">Calcul en cours...</p>
-            </div>
-        </div>
-        <div class="dashboard-grid">
-            <div class="card">
-                <h3>⚠️ Étapes de planification manquantes</h3>
-                <ul id="missing-steps-list" style="padding-left:20px; line-height: 1.8;"></ul>
-            </div>
-            <div class="card">
-                <h3>Status Logistique Norvège 🇳🇴</h3>
-                <div class="norway-badge"><strong>AutoPASS Péages :</strong> <span id="status-autopass"></span></div>
-                <div class="norway-badge"><strong>FerryPay Liaisons :</strong> <span id="status-ferrypay"></span></div>
-            </div>
-        </div>
-    </main>
-
-    <script>
-        async function initDashboard() {
-            const response = await fetch('/api/data');
-            const data = await response.json();
-            
-            let totalBudget = 0, totalItems = 0, confirmedItems = 0;
-            let missingSteps = [];
-
-            // Budget : uniquement si confirmé
-            if (data.avions.length === 0) missingSteps.push("Aucun vol enregistré.");
-            data.avions.forEach(item => { totalItems++; if(item.confirmed) { confirmedItems++; totalBudget += item.price; } });
-
-            if (data.trains.length === 0) missingSteps.push("Aucun transport terrestre ou ferry configuré.");
-            data.trains.forEach(item => { totalItems++; if(item.confirmed) { confirmedItems++; totalBudget += item.price; } });
-
-            if (data.logements.length === 0) missingSteps.push("Aucun hébergement répertorié.");
-            let hasConfirmed = false;
-            data.logements.forEach(item => {
-                totalItems++;
-                if (item.status === "Confirmé") { totalBudget += item.price; hasConfirmed = true; confirmedItems++; }
-            });
-            if (data.logements.length > 0 && !hasConfirmed) missingSteps.push("Vous avez des pistes d'hébergement mais aucune n'est 'Confirmée'.");
-
-            document.getElementById('status-autopass').innerText = data.norvege.autopass ? "✅ Enregistré" : "❌ Non configuré";
-            document.getElementById('status-ferrypay').innerText = data.norvege.ferrypay ? "✅ Lié" : "❌ Non configuré";
-            if (!data.norvege.autopass) missingSteps.push("Liaison AutoPASS / E-PASS manquante pour les routes.");
-            if (!data.norvege.ferrypay) missingSteps.push("Compte FerryPay manquant pour automatiser les traversées en bateau.");
-
-            let checkedItems = 0, totalCheck = 0;
-            for (const key in data.norvege.checklist) {
-                totalCheck++;
-                if(data.norvege.checklist[key]) checkedItems++;
-            }
-            if(checkedItems < totalCheck) missingSteps.push(`Checklist Norvège incomplète (${checkedItems}/${totalCheck} éléments pensés).`);
-
-            document.getElementById('total-budget').innerText = totalBudget.toFixed(2) + ' €';
-            document.getElementById('nok-equivalent').innerText = `Soit env. ${(totalBudget * 11.5).toFixed(0)} NOK`;
-
-            let progress = totalItems > 0 ? Math.round((confirmedItems / totalItems) * 100) : 0;
-            if(totalItems === 0 && missingSteps.length === 0) progress = 100;
-            document.getElementById('global-progress').style.width = progress + '%';
-            document.getElementById('progress-text').innerText = `${progress}% de vos actions programmées sont confirmées (${confirmedItems}/${totalItems}).`;
-
-            const list = document.getElementById('missing-steps-list');
-            list.innerHTML = "";
-            if (missingSteps.length === 0) list.innerHTML = "<li style='color:green; font-weight:bold;'>✅ Tout est paré ! Bon voyage chez les Vikings !</li>";
-            else missingSteps.forEach(step => list.innerHTML += `<li>${step}</li>`);
-        }
-        window.onload = initDashboard;
-    </script>
-</body>
-</html>
+<main><h1>📊 Tableau de bord</h1><p>Ouvrez les autres onglets pour voir vos formulaires et notes de frais !</p></main>
+</body></html>

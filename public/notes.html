@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧾 Notes de Frais</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .note-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .note-grid { grid-template-columns: 1fr; } }
+        .preview-img { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 10px; display: none; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--fjord-blue); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; display: none; margin: 10px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .ticket-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; display: flex; gap: 15px; align-items: flex-start; }
+        .ticket-card img { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid #ddd; }
+        .ticket-info { flex: 1; }
+        .ticket-info p { margin: 5px 0; font-size: 0.9rem; }
+        .user-selector { display: flex; gap: 10px; margin-bottom: 20px; background: #eee; padding: 10px; border-radius: 6px; }
+        .user-btn { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; background: #ddd; color: #555; }
+        .user-btn.active { background: var(--fjord-blue); color: white; }
+    </style>
+</head>
+<body>
+    
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
+            <div class="nav-links">
+                <a href="/">📊 Board</a>
+                <a href="/logements.html">🏨 Hébergements</a>
+                <a href="/transports.html">✈️ Transports</a>
+                <a href="/notes.html">🧾 Notes de Frais</a>
+                <a href="/norvege.html">🏔️ Infos</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <h1>🧾 Gestion des Notes de Frais</h1>
+        
+        <div class="user-selector">
+            <button class="user-btn active" id="btn-nael" onclick="setUser('nael')">👤 Espace Nael</button>
+            <button class="user-btn" id="btn-ian" onclick="setUser('ian')">👤 Espace Ian</button>
+        </div>
+
+        <div class="note-grid">
+            <div class="card">
+                <h3>Ajouter un Ticket</h3>
+                <div class="form-group">
+                    <label>Prendre en photo / Importer :</label>
+                    <input type="file" id="image-input" accept="image/*" onchange="handleImage(event)">
+                    <img id="preview" class="preview-img">
+                </div>
+                
+                <div class="loader" id="ai-loader"></div>
+                <p id="ai-status" style="text-align: center; font-size: 0.85rem; color: var(--fjord-blue); display: none;">L'IA analyse le ticket...</p>
+
+                <form id="note-form" onsubmit="saveNote(event)" style="margin-top: 20px;">
+                    <div class="form-row">
+                        <div class="form-group"><label>Montant total :</label><input type="number" step="0.01" id="montant" required></div>
+                        <div class="form-group"><label>Devise :</label><input type="text" id="devise" placeholder="NOK, EUR..." required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>TVA :</label><input type="number" step="0.01" id="tva" value="0"></div>
+                        <div class="form-group"><label>Nom du commerce :</label><input type="text" id="commerce" required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Date :</label><input type="date" id="date" required></div>
+                        <div class="form-group"><label>Heure :</label><input type="time" id="heure"></div>
+                    </div>
+                    <button type="submit" style="width: 100%; margin-top: 10px;">💾 Enregistrer la note de frais</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Mes Notes de Frais (<span id="current-user-display">nael</span>)</h3>
+                <div id="history-container" style="max-height: 600px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentUser = 'nael';
+        let currentBase64 = null;
+
+        function setUser(user) {
+            currentUser = user;
+            document.getElementById('btn-nael').classList.remove('active');
+            document.getElementById('btn-ian').classList.remove('active');
+            document.getElementById('btn-' + user).classList.add('active');
+            document.getElementById('current-user-display').innerText = user;
+            loadHistory();
+        }
+
+        async function handleImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                currentBase64 = e.target.result;
+                document.getElementById('preview').src = currentBase64;
+                document.getElementById('preview').style.display = 'block';
+                analyzeReceipt(currentBase64);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeReceipt(base64) {
+            document.getElementById('ai-loader').style.display = 'block';
+            document.getElementById('ai-status').style.display = 'block';
+
+            try {
+                const res = await fetch('/api/analyze-receipt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ imageBase64: base64 })
+                });
+
+                const data = await res.json();
+                
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    if(data.montant) document.getElementById('montant').value = data.montant;
+                    if(data.devise) document.getElementById('devise').value = data.devise;
+                    if(data.tva !== undefined) document.getElementById('tva').value = data.tva;
+                    if(data.commerce) document.getElementById('commerce').value = data.commerce;
+                    if(data.date) document.getElementById('date').value = data.date;
+                    if(data.heure) document.getElementById('heure').value = data.heure;
+                }
+            } catch(e) {
+                console.error("Échec OCR", e);
+                alert("Erreur lors de l'analyse automatique.");
+            } finally {
+                document.getElementById('ai-loader').style.display = 'none';
+                document.getElementById('ai-status').style.display = 'none';
+            }
+        }
+
+        async function saveNote(e) {
+            e.preventDefault();
+            if(!currentBase64) return alert("Veuillez importer une photo du ticket.");
+
+            const payload = {
+                user: currentUser,
+                imageBase64: currentBase64,
+                montant: parseFloat(document.getElementById('montant').value),
+                devise: document.getElementById('devise').value,
+                tva: parseFloat(document.getElementById('tva').value),
+                commerce: document.getElementById('commerce').value,
+                date: document.getElementById('date').value,
+                heure: document.getElementById('heure').value
+            };
+
+            await fetch('/api/save-note', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            document.getElementById('note-form').reset();
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('image-input').value = '';
+            currentBase64 = null;
+            
+            loadHistory();
+        }
+
+        async function loadHistory() {
+            const res = await fetch('/api/data');
+            const data = await res.json();
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+
+            const userNotes = data.notes[currentUser] || [];
+            
+            if(userNotes.length === 0) {
+                container.innerHTML = '<p style="color:#777; text-align:center;">Aucune note de frais enregistrée.</p>';
+                return;
+            }
+
+            userNotes.slice().reverse().forEach(note => {
+                container.innerHTML += '<div class="ticket-card">' +
+                    '<a href="' + note.image + '" target="_blank">' +
+                        '<img src="' + note.image + '" alt="Ticket">' +
+                    '</a>' +
+                    '<div class="ticket-info">' +
+                        '<p><strong>' + note.commerce + '</strong></p>' +
+                        '<p style="font-size: 1.2rem; color: var(--aurora-bright); font-weight: bold;">' + note.montant + ' ' + note.devise + '</p>' +
+                        '<p>TVA : ' + note.tva + '</p>' +
+                        '<p>📅 ' + note.date + ' à ' + (note.heure || '--:--') + '</p>' +
+                    '</div>' +
+                '</div>';
+            });
+        }
+
+        window.onload = loadHistory;
+    </script>
+</body>
+</html>
