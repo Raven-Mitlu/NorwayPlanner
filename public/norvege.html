@@ -1,18 +1,79 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><title>🏔️ Infos</title><link rel="stylesheet" href="style.css"></head>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏔️ Infos & Checklist</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 <body>
     <nav>
         <div class="nav-container">
             <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
             <div class="nav-links">
-                <a href="/">📊 Board</a>
+                <a href="/">📊 Tableau de Bord</a>
                 <a href="/logements.html">🏨 Hébergements</a>
                 <a href="/transports.html">✈️ Transports</a>
-                <a href="/notes.html">🧾 Notes de Frais</a>
-                <a href="/norvege.html">🏔️ Infos</a>
+                <a href="/norvege.html" class="active">🏔️ Infos Norvège</a>
             </div>
         </div>
     </nav>
+    <main>
+        <h1>🏔️ Préparation Logistique & Checklist Spécifique</h1>
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>🚗 Péages & Ferries</h3>
+                <div class="checklist-item"><label><input type="checkbox" id="autopass" onchange="update()"> Inscription <strong>AutoPASS</strong> faite</label></div>
+                <div class="checklist-item"><label><input type="checkbox" id="ferrypay" onchange="update()"> Carte liée à <strong>FerryPay</strong></label></div>
+            </div>
+            <div class="card">
+                <h3>💱 Convertisseur EUR ⇄ NOK</h3>
+                <div class="form-group"><input type="number" id="eur" oninput="conv('eur')" placeholder="Euros (€)"></div>
+                <div class="form-group"><input type="number" id="nok" oninput="conv('nok')" placeholder="Couronnes (NOK)"></div>
+            </div>
+        </div>
 
-<main><h1>🏔️ Infos Norvège</h1><p>Cette page est un brouillon dans le zip de secours, copiez l'ancien code HTML si besoin.</p></main>
-</body></html>
+        <div class="card">
+            <h3>🧳 Checklist Indispensable Norvège</h3>
+            <p style="font-size:0.9rem; color:#555; margin-bottom:20px;">Cochez pour rayer les éléments au fur et à mesure.</p>
+            <div id="checklist-container"></div>
+        </div>
+    </main>
+    <script>
+        let fullData = {};
+        async function load() {
+            fullData = await (await fetch('/api/data')).json();
+            document.getElementById('autopass').checked = fullData.norvege.autopass;
+            document.getElementById('ferrypay').checked = fullData.norvege.ferrypay;
+            
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            for (const [item, checked] of Object.entries(fullData.norvege.checklist)) {
+                container.innerHTML += `
+                <div class="checklist-item">
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:10px; text-decoration: ${checked ? 'line-through' : 'none'}; color: ${checked ? '#888' : '#333'};">
+                        <input type="checkbox" ${checked?'checked':''} onchange="toggle('${item}')"> 
+                        ${item}
+                    </label>
+                </div>`;
+            }
+        }
+        function conv(src) {
+            const r = 11.5;
+            if (src === 'eur') document.getElementById('nok').value = (document.getElementById('eur').value * r).toFixed(1);
+            else document.getElementById('eur').value = (document.getElementById('nok').value / r).toFixed(2);
+        }
+        async function update() {
+            fullData.norvege.autopass = document.getElementById('autopass').checked;
+            fullData.norvege.ferrypay = document.getElementById('ferrypay').checked;
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+        }
+        async function toggle(item) {
+            fullData.norvege.checklist[item] = !fullData.norvege.checklist[item];
+            await fetch('/api/data', { method: 'POST', body: JSON.stringify(fullData) });
+            load(); 
+        }
+        window.onload = load;
+    </script>
+</body>
+</html>
