@@ -11,13 +11,15 @@
         .preview-img { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 10px; display: none; }
         .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--fjord-blue); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; display: none; margin: 10px auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .ticket-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; display: flex; gap: 15px; align-items: flex-start; }
+        .ticket-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; display: flex; gap: 15px; align-items: flex-start; position: relative; }
         .ticket-card img { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 1px solid #ddd; }
         .ticket-info { flex: 1; }
         .ticket-info p { margin: 5px 0; font-size: 0.9rem; }
         .user-selector { display: flex; gap: 10px; margin-bottom: 20px; background: #eee; padding: 10px; border-radius: 6px; }
         .user-btn { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; background: #ddd; color: #555; }
         .user-btn.active { background: var(--fjord-blue); color: white; }
+        .btn-delete-note { position: absolute; top: 15px; right: 15px; background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-delete-note:hover { background: #c0392b; }
     </style>
 </head>
 <body>
@@ -26,11 +28,11 @@
         <div class="nav-container">
             <a href="/" class="nav-brand">🇳🇴 Norvège Planner</a>
             <div class="nav-links">
-                <a href="/">📊 Tableau de Bord</a>
+                <a href="/">📊 Board</a>
                 <a href="/logements.html">🏨 Hébergements</a>
                 <a href="/transports.html">✈️ Transports</a>
-                <a href="/norvege.html">🏔️ Infos Norvège</a>
                 <a href="/notes.html">🧾 Notes de Frais</a>
+                <a href="/norvege.html">🏔️ Infos</a>
             </div>
         </div>
     </nav>
@@ -74,7 +76,7 @@
 
             <div class="card">
                 <h3>Mes Notes de Frais (<span id="current-user-display">nael</span>)</h3>
-                <div id="history-container" style="max-height: 600px; overflow-y: auto;"></div>
+                <div id="history-container" style="max-height: 600px; overflow-y: auto; padding-right: 10px;"></div>
             </div>
         </div>
     </main>
@@ -166,6 +168,18 @@
             loadHistory();
         }
 
+        async function deleteNote(timestamp) {
+            if(!confirm("Voulez-vous vraiment supprimer ce ticket ? L'image sera effacée définitivement.")) return;
+            
+            await fetch('/api/delete-note', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user: currentUser, timestamp: timestamp })
+            });
+            
+            loadHistory();
+        }
+
         async function loadHistory() {
             const res = await fetch('/api/data');
             const data = await res.json();
@@ -181,6 +195,7 @@
 
             userNotes.slice().reverse().forEach(note => {
                 container.innerHTML += '<div class="ticket-card">' +
+                    '<button class="btn-delete-note" onclick="deleteNote(' + note.timestamp + ')">X</button>' +
                     '<a href="' + note.image + '" target="_blank">' +
                         '<img src="' + note.image + '" alt="Ticket">' +
                     '</a>' +
