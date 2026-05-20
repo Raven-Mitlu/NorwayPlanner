@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 3000;
+const PORT = 3038;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
 const dirs = ['tickets', 'tickets/ian', 'tickets/nael'];
@@ -30,7 +30,7 @@ if (!fs.existsSync(DATA_FILE)) {
     fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2), 'utf8');
 }
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "VOTRE_CLE_API_OPENROUTER_ICI";
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "ICI UNE CLEE API OPENROUTER";
 
 const server = http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
